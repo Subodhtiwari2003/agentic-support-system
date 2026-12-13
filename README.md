@@ -1,161 +1,186 @@
 # Agentic Support System
 
-## Overview
-
-The Agentic Support System is an intelligent multi-agent framework designed to provide automated customer support using advanced AI technologies. This system leverages machine learning models, retrieval-augmented generation (RAG), and orchestrator patterns to classify, retrieve, and respond to user queries effectively.
+An agentic customer-support application built with FastAPI, LangGraph, LangChain,
+Google Gemini, and an in-memory retrieval index. The web UI, REST API, and
+health endpoint are served from one FastAPI process.
 
 ## Features
 
-- **Multi-Agent Architecture**: Modular agents for classification, retrieval, and response generation
-- **Retrieval-Augmented Generation (RAG)**: Enhanced responses using contextual document retrieval
-- **Monitoring and Analytics**: Built-in logging, analytics, and performance tracking
-- **Web UI**: User-friendly dashboard for interaction and monitoring
-- **API Integration**: RESTful API for seamless integration with other systems
-- **Containerized Deployment**: Docker and Docker Compose support for easy deployment
-- **Evaluation Framework**: Comprehensive metrics and evaluation tools for model performance
+- **LangGraph workflow**: classifier -> retriever -> responder
+- **Rule-based classification**: billing, technical, or general
+- **RAG retrieval**: Google embeddings with an in-memory vector store
+- **Gemini responses**: configurable through `GOOGLE_API_KEY`
+- **Web chat UI**: static interface served at `/`
+- **REST API**: chat, legacy query, and health endpoints
+- **Docker deployment**: Docker and Docker Compose support
+- **Evaluation utilities**: similarity metrics and an evaluation dataset
+- **Monitoring helpers**: JSON-backed analytics and event logging
+
+## Technology and Version Information
+
+The application is pinned for the dependencies in `requirements.txt`:
+
+| Component | Version |
+| --- | --- |
+| Python (Docker) | 3.11 |
+| FastAPI | 0.111.0 |
+| Uvicorn | 0.30.6 |
+| Starlette | 0.37.2 |
+| LangChain | 0.3.0 |
+| LangChain Community | 0.3.0 |
+| LangChain Google GenAI | 2.0.4 |
+| LangGraph | 0.2.60 |
+| Google Generative AI | 0.8.3 |
+| Pydantic | 2.8.2 |
+| Docker Compose format | optional legacy `version` removed; use current Compose |
+
+The actual embedding model is `text-embedding-004`. The response model is
+`gemini-1.5-flash`, as configured in `services/responder/agent.py`.
 
 ## Project Structure
 
 ```
 agentic-support-system/
-├── api/                    # REST API endpoints
-│   ├── main.py            # Main API application
-│   └── __pycache__/
-├── data/                   # Data storage and documentation
-│   └── docs/
-│       └── faq.txt        # FAQ documents for RAG
-├── evaluation/             # Model evaluation and metrics
-│   ├── dataset.json       # Evaluation dataset
-│   ├── evaluator.py       # Evaluation scripts
-│   └── metrics.py         # Performance metrics
-├── monitoring/             # Monitoring and logging
-│   ├── analytics.py       # Analytics tools
-│   ├── logger.py          # Logging utilities
-│   └── storage.json       # Monitoring data storage
-├── orchestrator/           # Agent orchestration logic
-│   ├── graph.py           # Orchestration graph
-│   └── __pycache__/
-├── services/               # Core agent services
-│   ├── classifier/        # Query classification agent
-│   │   ├── agent.py
-│   │   └── __pycache__/
-│   ├── responder/         # Response generation agent
-│   │   ├── agent.py
-│   │   └── __pycache__/
-│   └── retriever/         # Document retrieval agent
-│       ├── load_data.py   # Data loading utilities
-│       ├── rag.py         # RAG implementation
-│       └── __pycache__/
-├── shared/                 # Shared utilities
-│   ├── logger.py          # Shared logging
-│   └── memory.py          # Memory management
-├── ui/                     # User interface
-│   ├── app.py             # Main UI application
-│   └── dashboard.py       # Dashboard components
-├── train.py                # Model training script
-├── template.py             # Template utilities
-├── requirements.txt        # Python dependencies
-├── Dockerfile              # Docker container configuration
-├── docker-compose.yml      # Multi-container orchestration
-├── LICENSE                 # Project license
-└── README.md               # This file
+├── api/main.py                 # FastAPI application and routes
+├── data/docs/faq.txt           # FAQ source used for RAG
+├── evaluation/
+│   ├── dataset.json            # Evaluation prompts and expected answers
+│   ├── evaluator.py            # Dataset runner
+│   └── metrics.py              # Response similarity metrics
+├── monitoring/
+│   ├── analytics.py            # JSON analytics summary
+│   ├── logger.py               # JSON event logger
+│   └── storage.json            # Stored monitoring entries
+├── orchestrator/graph.py        # LangGraph workflow
+├── services/
+│   ├── classifier/agent.py     # Rule-based intent classification
+│   ├── retriever/rag.py        # Embeddings and in-memory vector search
+│   └── responder/agent.py      # Gemini response generation
+├── shared/
+│   ├── logger.py               # Shared logger
+│   └── memory.py               # In-process session memory
+├── static/index.html           # Chat web UI
+├── Dockerfile
+├── docker-compose.yml
+├── render.yaml
+├── requirements.txt
+├── .env.example
+├── train.py                    # Placeholder training script
+└── template.py
 ```
 
-## Installation
+## Local Setup
 
 ### Prerequisites
 
-- Python 3.8 or higher
-- Docker and Docker Compose (for containerized deployment)
-- Conda (recommended for environment management)
+- Python 3.11
+- A Google AI API key with access to Gemini and embeddings
+- Docker and Docker Compose for containerized setup
 
-### Local Setup
+### Configure Environment
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd agentic-support-system
-   ```
+Copy the example environment file and add your key:
 
-2. Create and activate a conda environment:
-   ```bash
-   conda create -n agent_env python=3.9
-   conda activate agent_env
-   ```
-
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. (Optional) Train the models:
-   ```bash
-   python train.py
-   ```
-
-### Docker Setup
-
-1. Build and run with Docker Compose:
-   ```bash
-   docker-compose up --build
-   ```
-
-## Usage
-
-### Running the API
-
-Start the REST API server:
 ```bash
-python api/main.py
+copy .env.example .env
 ```
 
-The API will be available at `http://localhost:8000`
+PowerShell or Command Prompt uses `copy .env.example .env`. On macOS or Linux:
 
-### Running the UI
-
-Launch the web dashboard:
 ```bash
-python ui/app.py
+cp .env.example .env
 ```
 
-Access the dashboard at `http://localhost:5000`
+Set `GOOGLE_API_KEY` in `.env`. Never commit `.env` or the real API key.
 
-### Training Models
+### Create a Python Environment
 
-Train the AI models:
 ```bash
-python train.py
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-### Evaluation
+On macOS or Linux, activate with `source .venv/bin/activate`.
 
-Evaluate model performance:
+### Start the Application
+
 ```bash
-python evaluation/evaluator.py
+uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-## API Endpoints
+- Web UI: `http://localhost:8000/`
+- API docs: `http://localhost:8000/docs`
+- Health: `http://localhost:8000/health`
 
-- `POST /classify` - Classify user queries
-- `POST /retrieve` - Retrieve relevant documents
-- `POST /respond` - Generate responses
-- `GET /health` - Health check endpoint
+## Docker
+
+```bash
+docker compose up --build
+```
+
+Stop the containers with `docker compose down`.
+
+Docker Compose reads `GOOGLE_API_KEY` from the shell or `.env`. The container
+exposes port `8000`.
+
+## API
+
+### Chat
+
+`POST /chat`
+
+```bash
+curl -X POST http://localhost:8000/chat ^
+  -H "Content-Type: application/json" ^
+  -d "{\"message\":\"How do I cancel an order?\"}"
+```
+
+Example response:
+
+```json
+{
+  "response": "The generated support answer.",
+  "intent": "billing"
+}
+```
+
+### Legacy Query
+
+`POST /query?q=How+do+I+cancel+an+order%3F`
+
+### Health
+
+`GET /health`
+
+```json
+{
+  "status": "ok"
+}
+```
 
 ## Configuration
 
-The system can be configured through environment variables:
-
-- `OPENAI_API_KEY` - API key for OpenAI services
-- `DATABASE_URL` - Database connection string
-- `LOG_LEVEL` - Logging level (DEBUG, INFO, WARNING, ERROR)
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GOOGLE_API_KEY` | Yes, for retrieval and response generation | Authenticates Google embeddings and Gemini |
+| `PORT` | No | Container/server port override; defaults to `8000` |
 
 ## Monitoring
 
-The system includes comprehensive monitoring:
+- `monitoring/analytics.py` summarizes `monitoring/storage.json`
+- `monitoring/logger.py` appends timestamped JSON events
+- `evaluation/evaluator.py` runs the FAQ evaluation dataset
 
-- Real-time analytics via `monitoring/analytics.py`
-- Structured logging with `shared/logger.py`
-- Performance metrics in `evaluation/metrics.py`
+The API currently does not automatically log every chat request. `train.py`
+is a placeholder and does not implement model training.
+
+## Evaluation
+
+```bash
+python evaluation/evaluator.py
+```
 
 ## Contributing
 
@@ -168,9 +193,3 @@ The system includes comprehensive monitoring:
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- Built with LangChain for agent orchestration
-- Uses FAISS for efficient vector search
-- Inspired by modern AI agent architectures
